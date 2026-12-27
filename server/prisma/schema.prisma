@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int         @id @default(autoincrement())
+  name         String
+  email        String      @unique
+  passwordHash String
+  createdAt    DateTime    @default(now())
+  topics       UserTopic[]
+  bookmarks    Bookmark[]
+}
+
+model Category {
+  id          Int         @id @default(autoincrement())
+  slug        String      @unique
+  name        String
+  color       String
+  description String
+  articles    Article[]
+  subscribers UserTopic[]
+}
+
+model Article {
+  id          Int        @id @default(autoincrement())
+  title       String
+  summary     String
+  content     String
+  sourceName  String
+  sourceUrl   String
+  readMinutes Int        @default(3)
+  publishedAt DateTime   @default(now())
+  categoryId  Int
+  category    Category   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  bookmarks   Bookmark[]
+}
+
+model UserTopic {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  categoryId Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, categoryId])
+}
+
+model Bookmark {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  articleId Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, articleId])
+}
