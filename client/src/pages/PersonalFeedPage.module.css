@@ -1,0 +1,150 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.topicsPanel {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.topicsHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.55rem;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+}
+
+.saveBtn {
+  border: none;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.saveBtn:hover:not(:disabled) {
+  background-color: var(--color-primary-hover);
+}
+
+.saveBtn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.topicsGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.topicChip {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background-color: #f8f7ff;
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.topicChipActive {
+  color: #ffffff;
+}
+
+.successMsg {
+  margin: 0;
+  color: #065f46;
+  background-color: var(--color-emerald-soft);
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  align-self: flex-start;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+}
+
+.guestCard {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 32px 24px;
+  max-width: 580px;
+  margin: 24px auto;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.guestCard h1 {
+  margin-top: 0;
+}
+
+.guestCard p {
+  color: var(--color-muted);
+}
+
+.guestActions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.primaryBtn {
+  background-color: var(--color-primary);
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.secondaryBtn {
+  background-color: var(--color-coral);
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.stateBox {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.errorBox {
+  background-color: #ffe4e6;
+  border: 1px solid #fda4af;
+  color: #881337;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+}
