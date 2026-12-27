@@ -9,6 +9,7 @@ node_modules/
 # Build outputs
 dist/
 client/dist/
+*.tsbuildinfo
 
 # Database files (local SQLite)
 server/prisma/*.db
