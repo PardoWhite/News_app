@@ -1,117 +1,78 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { authMiddleware } from '../middleware/auth.js';
 
 const router = Router();
 
-router.get('/', requireAuth, async (req, res) => {
+router.get('/', authMiddleware, async (req, res) => {
   try {
-    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
-
     const userTopics = await prisma.userTopic.findMany({
       where: { userId: req.user.userId },
-      include: {
-        category: {
-          select: { id: true, slug: true, name: true, color: true },
-        },
-      },
+      include: { category: true },
     });
 
-    const categoryIds = userTopics.map((t) => t.categoryId);
-
-    if (categoryIds.length === 0) {
-      return res.status(200).json({
-        items: [],
-        subscribedCategories: [],
-      });
-    }
-
-    const where = {
-      categoryId: { in: categoryIds },
-    };
-
-    if (search) {
-      where.OR = [
-        { title: { contains: search } },
-        { summary: { contains: search } },
-      ];
+    const ids = userTopics.map((t) => t.categoryId);
+    if (ids.length === 0) {
+      return res.json({ items: [], subscribedCategories: [] });
     }
 
     const articles = await prisma.article.findMany({
-      where,
+      where: { categoryId: { in: ids } },
       orderBy: { publishedAt: 'desc' },
-      include: {
-        category: {
-          select: { id: true, slug: true, name: true, color: true },
-        },
-      },
+      include: { category: true },
     });
 
     const bookmarks = await prisma.bookmark.findMany({
       where: { userId: req.user.userId },
-      select: { articleId: true },
     });
-    const bookmarkedIds = new Set(bookmarks.map((b) => b.articleId));
+    const savedIds = new Set(bookmarks.map((b) => b.articleId));
 
-    return res.status(200).json({
-      items: articles.map((article) => ({
-        id: article.id,
-        title: article.title,
-        summary: article.summary,
-        sourceName: article.sourceName,
-        sourceUrl: article.sourceUrl,
-        readMinutes: article.readMinutes,
-        publishedAt: article.publishedAt,
-        category: article.category,
-        isBookmarked: bookmarkedIds.has(article.id),
+    return res.json({
+      items: articles.map((a) => ({
+        id: a.id,
+        title: a.title,
+        summary: a.summary,
+        sourceName: a.sourceName,
+        sourceUrl: a.sourceUrl,
+        readMinutes: a.readMinutes,
+        publishedAt: a.publishedAt,
+        category: a.category,
+        isBookmarked: savedIds.has(a.id),
       })),
       subscribedCategories: userTopics.map((t) => t.category),
     });
-  } catch (error) {
-    console.error('Personal feed error:', error);
-    return res.status(500).json({ message: 'Не вдалося завантажити персональну стрічку' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Помилка завантаження стрічки' });
   }
 });
 
-router.put('/topics', requireAuth, async (req, res) => {
+router.put('/topics', authMiddleware, async (req, res) => {
   try {
     const rawIds = req.body?.categoryIds;
     if (!Array.isArray(rawIds)) {
-      return res.status(400).json({ message: 'Поле categoryIds має бути масивом' });
+      return res.status(400).json({ message: 'Очікується масив categoryIds' });
     }
 
-    const categoryIds = [
-      ...new Set(rawIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)),
-    ];
+    const categoryIds = rawIds.map(Number).filter((n) => n > 0);
 
-    const validCategories = await prisma.category.findMany({
-      where: { id: { in: categoryIds } },
-      select: { id: true, slug: true, name: true, color: true },
+    await prisma.userTopic.deleteMany({
+      where: { userId: req.user.userId },
     });
 
-    await prisma.$transaction([
-      prisma.userTopic.deleteMany({
-        where: { userId: req.user.userId },
-      }),
-      ...(validCategories.length > 0
-        ? [
-            prisma.userTopic.createMany({
-              data: validCategories.map((cat) => ({
-                userId: req.user.userId,
-                categoryId: cat.id,
-              })),
-            }),
-          ]
-        : []),
-    ]);
+    if (categoryIds.length > 0) {
+      await prisma.userTopic.createMany({
+        data: categoryIds.map((categoryId) => ({
+          userId: req.user.userId,
+          categoryId,
+        })),
+      });
+    }
 
-    return res.status(200).json({
-      topicIds: validCategories.map((c) => c.id),
-      topics: validCategories,
-    });
-  } catch (error) {
-    console.error('Update topics error:', error);
-    return res.status(500).json({ message: 'Не вдалося оновити підписки на теми' });
+    return res.json({ topicIds: categoryIds });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Не вдалося зберегти теми' });
   }
 });
 

@@ -10,21 +10,11 @@ const app = express();
 const port = Number(process.env.PORT) || 4000;
 const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
 
-app.use(
-  cors({
-    origin: clientUrl,
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-  })
-);
+app.use(cors({ origin: clientUrl }));
 app.use(express.json());
 
 app.get('/api/health', (_req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    service: 'news-aggregator-api',
-    timestamp: new Date().toISOString(),
-  });
+  res.json({ status: 'ok' });
 });
 
 app.use('/api/auth', authRoutes);
@@ -37,5 +27,5 @@ app.use((_req, res) => {
 });
 
 app.listen(port, () => {
-  console.log(`Сервер запущено на http://localhost:${port}`);
+  console.log(`Server started on http://localhost:${port}`);
 });

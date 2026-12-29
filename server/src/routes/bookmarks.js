@@ -1,49 +1,45 @@
 import { Router } from 'express';
 import { prisma } from '../db.js';
-import { requireAuth } from '../middleware/auth.js';
+import { authMiddleware } from '../middleware/auth.js';
 
 const router = Router();
 
-router.get('/', requireAuth, async (req, res) => {
+router.get('/', authMiddleware, async (req, res) => {
   try {
-    const bookmarks = await prisma.bookmark.findMany({
+    const list = await prisma.bookmark.findMany({
       where: { userId: req.user.userId },
       orderBy: { createdAt: 'desc' },
       include: {
         article: {
-          include: {
-            category: {
-              select: { id: true, slug: true, name: true, color: true },
-            },
-          },
+          include: { category: true },
         },
       },
     });
 
-    return res.status(200).json(
-      bookmarks.map((item) => ({
-        id: item.article.id,
-        title: item.article.title,
-        summary: item.article.summary,
-        sourceName: item.article.sourceName,
-        sourceUrl: item.article.sourceUrl,
-        readMinutes: item.article.readMinutes,
-        publishedAt: item.article.publishedAt,
-        category: item.article.category,
+    return res.json(
+      list.map((b) => ({
+        id: b.article.id,
+        title: b.article.title,
+        summary: b.article.summary,
+        sourceName: b.article.sourceName,
+        sourceUrl: b.article.sourceUrl,
+        readMinutes: b.article.readMinutes,
+        publishedAt: b.article.publishedAt,
+        category: b.article.category,
         isBookmarked: true,
       }))
     );
-  } catch (error) {
-    console.error('Bookmarks error:', error);
-    return res.status(500).json({ message: 'Не вдалося завантажити закладки' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Помилка завантаження закладок' });
   }
 });
 
-router.post('/:articleId', requireAuth, async (req, res) => {
+router.post('/:articleId', authMiddleware, async (req, res) => {
   try {
     const articleId = Number(req.params.articleId);
-    if (!Number.isInteger(articleId) || articleId <= 0) {
-      return res.status(400).json({ message: 'Некоректний ідентифікатор новини' });
+    if (!articleId || Number.isNaN(articleId)) {
+      return res.status(400).json({ message: 'Невірний id новини' });
     }
 
     const article = await prisma.article.findUnique({ where: { id: articleId } });
@@ -53,42 +49,33 @@ router.post('/:articleId', requireAuth, async (req, res) => {
 
     await prisma.bookmark.upsert({
       where: {
-        userId_articleId: {
-          userId: req.user.userId,
-          articleId,
-        },
+        userId_articleId: { userId: req.user.userId, articleId },
       },
       update: {},
-      create: {
-        userId: req.user.userId,
-        articleId,
-      },
+      create: { userId: req.user.userId, articleId },
     });
 
     return res.status(201).json({ articleId, isBookmarked: true });
-  } catch (error) {
-    console.error('Add bookmark error:', error);
-    return res.status(500).json({ message: 'Не вдалося зберегти закладку' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Не вдалося додати закладку' });
   }
 });
 
-router.delete('/:articleId', requireAuth, async (req, res) => {
+router.delete('/:articleId', authMiddleware, async (req, res) => {
   try {
     const articleId = Number(req.params.articleId);
-    if (!Number.isInteger(articleId) || articleId <= 0) {
-      return res.status(400).json({ message: 'Некоректний ідентифікатор новини' });
+    if (!articleId || Number.isNaN(articleId)) {
+      return res.status(400).json({ message: 'Невірний id новини' });
     }
 
     await prisma.bookmark.deleteMany({
-      where: {
-        userId: req.user.userId,
-        articleId,
-      },
+      where: { userId: req.user.userId, articleId },
     });
 
-    return res.status(200).json({ articleId, isBookmarked: false });
-  } catch (error) {
-    console.error('Delete bookmark error:', error);
+    return res.json({ articleId, isBookmarked: false });
+  } catch (err) {
+    console.error(err);
     return res.status(500).json({ message: 'Не вдалося видалити закладку' });
   }
 });

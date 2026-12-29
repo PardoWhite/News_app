@@ -1,48 +1,38 @@
 import jwt from 'jsonwebtoken';
 
-function getJwtSecret() {
-  return process.env.JWT_SECRET || 'fallback_dev_secret';
-}
+const SECRET = process.env.JWT_SECRET || 'dev_secret_key';
 
-export function signToken(user) {
+export function createToken(user) {
   return jwt.sign(
-    {
-      userId: user.id,
-      email: user.email,
-      name: user.name,
-    },
-    getJwtSecret(),
+    { userId: user.id, email: user.email, name: user.name },
+    SECRET,
     { expiresIn: '7d' }
   );
 }
 
-export function requireAuth(req, res, next) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Потрібна авторизація (відсутній токен)' });
+export function authMiddleware(req, res, next) {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    return res.status(401).json({ message: 'Спочатку увійдіть в акаунт' });
   }
 
-  const token = authHeader.slice(7);
+  const token = header.slice(7);
   try {
-    const payload = jwt.verify(token, getJwtSecret());
-    req.user = payload;
+    req.user = jwt.verify(token, SECRET);
     return next();
   } catch {
-    return res.status(401).json({ message: 'Недійсний або прострочений токен' });
+    return res.status(401).json({ message: 'Токен недійсний або застарів' });
   }
 }
 
 export function optionalAuth(req, _res, next) {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return next();
-  }
-
-  const token = authHeader.slice(7);
-  try {
-    req.user = jwt.verify(token, getJwtSecret());
-  } catch {
-    // Якщо токен невалідний, просто вважаємо користувача неавторизованим
+  const header = req.headers.authorization;
+  if (header && header.startsWith('Bearer ')) {
+    try {
+      req.user = jwt.verify(header.slice(7), SECRET);
+    } catch {
+      // неавторизований запит
+    }
   }
   return next();
 }

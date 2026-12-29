@@ -9,39 +9,36 @@ router.get('/categories', async (_req, res) => {
     const categories = await prisma.category.findMany({
       orderBy: { id: 'asc' },
       include: {
-        _count: {
-          select: { articles: true },
-        },
+        _count: { select: { articles: true } },
       },
     });
 
     res.set('Cache-Control', 'public, max-age=60');
-    return res.status(200).json(
-      categories.map((cat) => ({
-        id: cat.id,
-        slug: cat.slug,
-        name: cat.name,
-        color: cat.color,
-        description: cat.description,
-        articleCount: cat._count.articles,
+    return res.json(
+      categories.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        name: c.name,
+        color: c.color,
+        description: c.description,
+        articleCount: c._count.articles,
       }))
     );
-  } catch (error) {
-    console.error('Categories error:', error);
-    return res.status(500).json({ message: 'Не вдалося завантажити категорії' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Не вдалося отримати категорії' });
   }
 });
 
 router.get('/articles', optionalAuth, async (req, res) => {
   try {
-    const categorySlug =
-      typeof req.query.category === 'string' ? req.query.category.trim() : '';
-    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    const category = (req.query.category || '').toString().trim();
+    const search = (req.query.search || '').toString().trim();
     const sort = req.query.sort === 'oldest' ? 'asc' : 'desc';
 
     const where = {};
-    if (categorySlug && categorySlug !== 'all') {
-      where.category = { slug: categorySlug };
+    if (category && category !== 'all') {
+      where.category = { slug: category };
     }
     if (search) {
       where.OR = [
@@ -51,41 +48,36 @@ router.get('/articles', optionalAuth, async (req, res) => {
       ];
     }
 
-    const articles = await prisma.article.findMany({
+    const list = await prisma.article.findMany({
       where,
       orderBy: { publishedAt: sort },
-      include: {
-        category: {
-          select: { id: true, slug: true, name: true, color: true },
-        },
-      },
+      include: { category: true },
     });
 
-    let bookmarkedIds = new Set();
+    let savedIds = new Set();
     if (req.user?.userId) {
-      const userBookmarks = await prisma.bookmark.findMany({
+      const bookmarks = await prisma.bookmark.findMany({
         where: { userId: req.user.userId },
-        select: { articleId: true },
       });
-      bookmarkedIds = new Set(userBookmarks.map((b) => b.articleId));
+      savedIds = new Set(bookmarks.map((b) => b.articleId));
     }
 
-    return res.status(200).json({
-      items: articles.map((article) => ({
-        id: article.id,
-        title: article.title,
-        summary: article.summary,
-        sourceName: article.sourceName,
-        sourceUrl: article.sourceUrl,
-        readMinutes: article.readMinutes,
-        publishedAt: article.publishedAt,
-        category: article.category,
-        isBookmarked: bookmarkedIds.has(article.id),
+    return res.json({
+      items: list.map((item) => ({
+        id: item.id,
+        title: item.title,
+        summary: item.summary,
+        sourceName: item.sourceName,
+        sourceUrl: item.sourceUrl,
+        readMinutes: item.readMinutes,
+        publishedAt: item.publishedAt,
+        category: item.category,
+        isBookmarked: savedIds.has(item.id),
       })),
-      total: articles.length,
+      total: list.length,
     });
-  } catch (error) {
-    console.error('Articles error:', error);
+  } catch (err) {
+    console.error(err);
     return res.status(500).json({ message: 'Не вдалося завантажити новини' });
   }
 });
@@ -93,17 +85,13 @@ router.get('/articles', optionalAuth, async (req, res) => {
 router.get('/articles/:id', optionalAuth, async (req, res) => {
   try {
     const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      return res.status(400).json({ message: 'Некоректний ідентифікатор новини' });
+    if (!id || Number.isNaN(id)) {
+      return res.status(400).json({ message: 'Невірний id новини' });
     }
 
     const article = await prisma.article.findUnique({
       where: { id },
-      include: {
-        category: {
-          select: { id: true, slug: true, name: true, color: true },
-        },
-      },
+      include: { category: true },
     });
 
     if (!article) {
@@ -112,7 +100,7 @@ router.get('/articles/:id', optionalAuth, async (req, res) => {
 
     let isBookmarked = false;
     if (req.user?.userId) {
-      const existing = await prisma.bookmark.findUnique({
+      const found = await prisma.bookmark.findUnique({
         where: {
           userId_articleId: {
             userId: req.user.userId,
@@ -120,24 +108,16 @@ router.get('/articles/:id', optionalAuth, async (req, res) => {
           },
         },
       });
-      isBookmarked = Boolean(existing);
+      isBookmarked = Boolean(found);
     }
 
-    return res.status(200).json({
-      id: article.id,
-      title: article.title,
-      summary: article.summary,
-      content: article.content,
-      sourceName: article.sourceName,
-      sourceUrl: article.sourceUrl,
-      readMinutes: article.readMinutes,
-      publishedAt: article.publishedAt,
-      category: article.category,
+    return res.json({
+      ...article,
       isBookmarked,
     });
-  } catch (error) {
-    console.error('Article detail error:', error);
-    return res.status(500).json({ message: 'Не вдалося завантажити новину' });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Помилка завантаження новини' });
   }
 });
 
