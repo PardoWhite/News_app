@@ -1,0 +1,63 @@
+.feedSurface {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.dateGroup + .dateGroup {
+  border-top: 1px solid var(--color-border);
+}
+
+.dateHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 24px;
+  background-color: var(--color-surface-subtle);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.dateLabel {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+
+.dateCount {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.feedItems {
+  display: flex;
+  flex-direction: column;
+}
+
+.feedEnd {
+  padding: 16px 24px;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  background-color: var(--color-surface-subtle);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+@media (max-width: 600px) {
+  .feedSurface {
+    border-radius: var(--radius-md);
+  }
+
+  .dateHeader {
+    padding: 9px 16px;
+  }
+
+  .feedEnd {
+    padding: 14px 16px;
+  }
+}

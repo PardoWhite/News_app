@@ -1,5 +1,5 @@
 import { NavLink, Link, Outlet } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import styles from './Layout.module.css';
 
 export function Layout() {
@@ -10,13 +10,11 @@ export function Layout() {
       <header className={styles.header}>
         <div className={`container ${styles.headerInner}`}>
           <Link to="/" className={styles.brand}>
-            <span className={styles.brandBadge} aria-hidden="true">
-              SN
-            </span>
-            <span className={styles.brandText}>СтрічкаНовин</span>
+            <span className={styles.brandBadge}>SN</span>
+            <span>СтрічкаНовин</span>
           </Link>
 
-          <nav className={styles.nav} aria-label="Основна навігація">
+          <nav className={styles.nav}>
             <NavLink
               to="/"
               end
@@ -48,11 +46,7 @@ export function Layout() {
             {user ? (
               <>
                 <span className={styles.userName}>{user.name}</span>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className={styles.logoutBtn}
-                >
+                <button type="button" onClick={logout} className={styles.logoutBtn}>
                   Вийти
                 </button>
               </>
@@ -76,8 +70,8 @@ export function Layout() {
 
       <footer className={styles.footer}>
         <div className={`container ${styles.footerInner}`}>
-          <span>СтрічкаНовин · Курсовий проєкт (React, TypeScript, Express, Prisma)</span>
-          <span>Тематичний агрегатор новин із персональною стрічкою</span>
+          <span>СтрічкаНовин · Курсова робота</span>
+          <span>Агрегатор новин із персональною стрічкою</span>
         </div>
       </footer>
     </div>

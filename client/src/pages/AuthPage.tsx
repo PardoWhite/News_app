@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import styles from './AuthPage.module.css';
 
 interface AuthPageProps {
@@ -24,7 +24,7 @@ export function AuthPage({ mode }: AuthPageProps) {
     setError(null);
 
     if (isRegister && name.trim().length < 2) {
-      setError('Введіть ім’я (щонайменше 2 символи)');
+      setError('Ім’я має містити мінімум 2 символи');
       return;
     }
     if (!email.includes('@')) {
@@ -32,7 +32,7 @@ export function AuthPage({ mode }: AuthPageProps) {
       return;
     }
     if (password.length < 6) {
-      setError('Пароль має містити щонайменше 6 символів');
+      setError('Пароль має бути мінімум 6 символів');
       return;
     }
 
@@ -44,14 +44,14 @@ export function AuthPage({ mode }: AuthPageProps) {
         await login(email.trim(), password);
       }
       navigate('/feed');
-    } catch (err: unknown) {
+    } catch (err) {
       setError(err instanceof Error ? err.message : 'Помилка авторизації');
     } finally {
       setSubmitting(false);
     }
   }
 
-  function fillDemoAccount() {
+  function fillDemo() {
     setEmail('student@college.ua');
     setPassword('student1234');
     setError(null);
@@ -60,12 +60,12 @@ export function AuthPage({ mode }: AuthPageProps) {
   return (
     <section className={styles.card}>
       <h1 className={styles.title}>
-        {isRegister ? 'Створення акаунта' : 'Вхід у профіль'}
+        {isRegister ? 'Реєстрація' : 'Вхід у профіль'}
       </h1>
       <p className={styles.subtitle}>
         {isRegister
-          ? 'Зареєструйтеся, щоб налаштувати власну стрічку новин і зберігати закладки.'
-          : 'Увійдіть, щоб відкрити вашу персональну стрічку та збережені статті.'}
+          ? 'Створіть акаунт, щоб обирати теми та зберігати новини.'
+          : 'Увійдіть, щоб відкрити вашу персональну стрічку.'}
       </p>
 
       {error && (
@@ -94,7 +94,7 @@ export function AuthPage({ mode }: AuthPageProps) {
 
         <div className={styles.field}>
           <label htmlFor="auth-email" className={styles.label}>
-            Електронна пошта
+            Email
           </label>
           <input
             id="auth-email"
@@ -122,27 +122,15 @@ export function AuthPage({ mode }: AuthPageProps) {
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className={styles.submitBtn}
-        >
-          {submitting
-            ? 'Зачекайте...'
-            : isRegister
-              ? 'Зареєструватися'
-              : 'Увійти'}
+        <button type="submit" disabled={submitting} className={styles.submitBtn}>
+          {submitting ? 'Зачекайте...' : isRegister ? 'Зареєструватися' : 'Увійти'}
         </button>
       </form>
 
       {!isRegister && (
         <div className={styles.demoBox}>
-          <span>Тестовий студентський акаунт: student@college.ua / student1234</span>
-          <button
-            type="button"
-            onClick={fillDemoAccount}
-            className={styles.demoBtn}
-          >
+          <span>Тестовий акаунт: student@college.ua / student1234</span>
+          <button type="button" onClick={fillDemo} className={styles.demoBtn}>
             Підставити дані
           </button>
         </div>
@@ -151,16 +139,16 @@ export function AuthPage({ mode }: AuthPageProps) {
       <p className={styles.switchText}>
         {isRegister ? (
           <>
-            Вже маєте акаунт?{' '}
+            Вже є акаунт?{' '}
             <Link to="/login" className={styles.switchLink}>
               Увійти
             </Link>
           </>
         ) : (
           <>
-            Ще не зареєстровані?{' '}
+            Немає акаунта?{' '}
             <Link to="/register" className={styles.switchLink}>
-              Створити акаунт
+              Реєстрація
             </Link>
           </>
         )}

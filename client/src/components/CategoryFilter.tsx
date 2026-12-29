@@ -13,38 +13,34 @@ export function CategoryFilter({
   onSelect,
 }: CategoryFilterProps) {
   return (
-    <div className={styles.filterRow} role="group" aria-label="Фільтр за темами">
+    <div className={styles.filterRow}>
       <button
         type="button"
         onClick={() => onSelect('all')}
         className={
-          selectedSlug === 'all'
-            ? `${styles.chip} ${styles.chipActive}`
-            : styles.chip
+          selectedSlug === 'all' ? `${styles.chip} ${styles.chipActive}` : styles.chip
         }
-        aria-pressed={selectedSlug === 'all'}
       >
         Усі теми
       </button>
 
-      {categories.map((category) => {
-        const isSelected = selectedSlug === category.slug;
+      {categories.map((cat) => {
+        const isSelected = selectedSlug === cat.slug;
         return (
           <button
-            key={category.id}
+            key={cat.id}
             type="button"
-            onClick={() => onSelect(category.slug)}
+            onClick={() => onSelect(cat.slug)}
             className={isSelected ? `${styles.chip} ${styles.chipActive}` : styles.chip}
             style={
               isSelected
-                ? { backgroundColor: category.color, borderColor: category.color }
+                ? { backgroundColor: cat.color, borderColor: cat.color }
                 : undefined
             }
-            aria-pressed={isSelected}
           >
-            <span>{category.name}</span>
-            {typeof category.articleCount === 'number' && (
-              <span className={styles.count}>{category.articleCount}</span>
+            <span>{cat.name}</span>
+            {typeof cat.articleCount === 'number' && (
+              <span className={styles.count}>{cat.articleCount}</span>
             )}
           </button>
         );

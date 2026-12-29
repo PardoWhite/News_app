@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, useEffect, useState, type ReactNode } from 'react';
 import {
   fetchMe,
   loginRequest,
@@ -14,9 +7,9 @@ import {
 } from '../api/newsApi';
 import type { User } from '../types/news';
 
-const TOKEN_STORAGE_KEY = 'news_pulse_token';
+const TOKEN_KEY = 'news_token';
 
-interface AuthContextValue {
+export interface AuthContextValue {
   user: User | null;
   token: string | null;
   topicIds: number[];
@@ -27,84 +20,69 @@ interface AuthContextValue {
   saveTopics: (categoryIds: number[]) => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() =>
-    localStorage.getItem(TOKEN_STORAGE_KEY)
+    localStorage.getItem(TOKEN_KEY)
   );
   const [user, setUser] = useState<User | null>(null);
   const [topicIds, setTopicIds] = useState<number[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(() => Boolean(token));
+  const [isLoading, setIsLoading] = useState<boolean>(Boolean(token));
 
   useEffect(() => {
-    let active = true;
+    if (!token) {
+      setUser(null);
+      setTopicIds([]);
+      setIsLoading(false);
+      return;
+    }
 
-    async function loadProfile() {
-      if (!token) {
-        setUser(null);
-        setTopicIds([]);
-        setIsLoading(false);
-        return;
-      }
-
+    async function loadUser() {
       setIsLoading(true);
       try {
-        const data = await fetchMe(token);
-        if (!active) return;
+        const data = await fetchMe(token as string);
         setUser(data.user);
         setTopicIds(data.topicIds);
       } catch {
-        if (!active) return;
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        localStorage.removeItem(TOKEN_KEY);
         setToken(null);
         setUser(null);
         setTopicIds([]);
       } finally {
-        if (active) {
-          setIsLoading(false);
-        }
+        setIsLoading(false);
       }
     }
 
-    void loadProfile();
-    return () => {
-      active = false;
-    };
+    loadUser();
   }, [token]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const result = await loginRequest({ email, password });
-    localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
-    setToken(result.token);
-    setUser(result.user);
-  }, []);
+  async function login(email: string, password: string) {
+    const res = await loginRequest({ email, password });
+    localStorage.setItem(TOKEN_KEY, res.token);
+    setToken(res.token);
+    setUser(res.user);
+  }
 
-  const register = useCallback(
-    async (name: string, email: string, password: string) => {
-      const result = await registerRequest({ name, email, password });
-      localStorage.setItem(TOKEN_STORAGE_KEY, result.token);
-      setToken(result.token);
-      setUser(result.user);
-    },
-    []
-  );
+  async function register(name: string, email: string, password: string) {
+    const res = await registerRequest({ name, email, password });
+    localStorage.setItem(TOKEN_KEY, res.token);
+    setToken(res.token);
+    setUser(res.user);
+  }
 
-  const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_STORAGE_KEY);
+  function logout() {
+    localStorage.removeItem(TOKEN_KEY);
     setToken(null);
     setUser(null);
     setTopicIds([]);
-  }, []);
+  }
 
-  const saveTopics = useCallback(
-    async (categoryIds: number[]) => {
-      if (!token) return;
-      const updated = await updateSubscribedTopics(token, categoryIds);
-      setTopicIds(updated.topicIds);
-    },
-    [token]
-  );
+  async function saveTopics(categoryIds: number[]) {
+    if (!token) return;
+    const res = await updateSubscribedTopics(token, categoryIds);
+    setTopicIds(res.topicIds);
+  }
 
   return (
     <AuthContext.Provider
@@ -122,13 +100,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-// eslint-disable-next-line react-refresh/only-export-components
-export function useAuth(): AuthContextValue {
-  const ctx = useContext(AuthContext);
-  if (!ctx) {
-    throw new Error('useAuth повинен використовуватися всередині AuthProvider');
-  }
-  return ctx;
 }

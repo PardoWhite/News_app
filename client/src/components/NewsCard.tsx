@@ -8,72 +8,80 @@ interface NewsCardProps {
   isToggling?: boolean;
 }
 
-function formatDate(isoDate: string): string {
-  return new Intl.DateTimeFormat('uk-UA', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(isoDate));
-}
-
 export function NewsCard({
   article,
   onToggleBookmark,
   isToggling = false,
 }: NewsCardProps) {
-  return (
-    <article className={styles.card}>
-      <div
-        className={styles.accentBar}
-        style={{ backgroundColor: article.category.color }}
-        aria-hidden="true"
-      />
+  const timeText = new Date(article.publishedAt).toLocaleTimeString('uk-UA', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
-      <div className={styles.cardBody}>
+  return (
+    <article className={styles.item}>
+      <div className={styles.timeCol}>
+        <time dateTime={article.publishedAt} className={styles.time}>
+          {timeText}
+        </time>
+      </div>
+
+      <div className={styles.content}>
         <div className={styles.metaTop}>
-          <span
-            className={styles.categoryBadge}
-            style={{ backgroundColor: article.category.color }}
-          >
+          <time dateTime={article.publishedAt} className={styles.timeMobile}>
+            {timeText}
+          </time>
+          <span className={styles.sourceName}>{article.sourceName}</span>
+          <span className={styles.dotSep}>·</span>
+          <span className={styles.categoryLabel} style={{ color: article.category.color }}>
+            <span
+              className={styles.categoryDot}
+              style={{ backgroundColor: article.category.color }}
+              aria-hidden="true"
+            />
             {article.category.name}
           </span>
-          <span className={styles.readTime}>{article.readMinutes} хв</span>
+          <span className={styles.dotSep}>·</span>
+          <span className={styles.readTime}>{article.readMinutes} хв читання</span>
         </div>
 
-        <h2 className={styles.title}>
-          <Link to={`/news/${article.id}`} className={styles.titleLink}>
-            {article.title}
+        <Link to={`/news/${article.id}`} className={styles.articleLink}>
+          <h2 className={styles.title}>{article.title}</h2>
+          <p className={styles.summary}>{article.summary}</p>
+        </Link>
+
+        <div className={styles.actions}>
+          <Link to={`/news/${article.id}`} className={styles.readMoreLink}>
+            Читати далі <span aria-hidden="true">→</span>
           </Link>
-        </h2>
 
-        <p className={styles.summary}>{article.summary}</p>
-
-        <div className={styles.metaBottom}>
-          <div className={styles.sourceInfo}>
-            <span className={styles.sourceName}>{article.sourceName}</span>
-            <span aria-hidden="true">·</span>
-            <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
-          </div>
-
-          <div className={styles.actions}>
-            <button
-              type="button"
-              onClick={() => onToggleBookmark(article.id, article.isBookmarked)}
-              disabled={isToggling}
-              className={
-                article.isBookmarked
-                  ? `${styles.bookmarkBtn} ${styles.bookmarkActive}`
-                  : styles.bookmarkBtn
-              }
-              aria-pressed={article.isBookmarked}
+          <button
+            type="button"
+            onClick={() => onToggleBookmark(article.id, article.isBookmarked)}
+            disabled={isToggling}
+            className={
+              article.isBookmarked
+                ? `${styles.bookmarkBtn} ${styles.bookmarkActive}`
+                : styles.bookmarkBtn
+            }
+            aria-label={
+              article.isBookmarked ? 'Прибрати із закладок' : 'Зберегти в закладки'
+            }
+          >
+            <svg
+              className={styles.bookmarkIcon}
+              viewBox="0 0 24 24"
+              fill={article.isBookmarked ? 'currentColor' : 'none'}
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              {article.isBookmarked ? 'Збережено' : 'У закладки'}
-            </button>
-            <Link to={`/news/${article.id}`} className={styles.readMoreLink}>
-              Читати
-            </Link>
-          </div>
+              <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />
+            </svg>
+            <span>{article.isBookmarked ? 'Збережено' : 'Зберегти'}</span>
+          </button>
         </div>
       </div>
     </article>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { addBookmark, fetchArticleById, removeBookmark } from '../api/newsApi';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import type { ArticleDetail } from '../types/news';
 import styles from './ArticlePage.module.css';
 
@@ -17,32 +17,26 @@ export function ArticlePage() {
 
   useEffect(() => {
     const numericId = Number(id);
-    if (!Number.isInteger(numericId) || numericId <= 0) {
-      setError('Некоректна адреса новини');
+    if (!numericId || Number.isNaN(numericId)) {
+      setError('Некоректний id новини');
       setLoading(false);
       return;
     }
 
-    let active = true;
-    setLoading(true);
-    setError(null);
+    async function loadArticle() {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await fetchArticleById(numericId, token);
+        setArticle(data);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Новину не знайдено');
+      } finally {
+        setLoading(false);
+      }
+    }
 
-    fetchArticleById(numericId, token)
-      .then((data) => {
-        if (active) setArticle(data);
-      })
-      .catch((err: unknown) => {
-        if (active) {
-          setError(err instanceof Error ? err.message : 'Новину не знайдено');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+    loadArticle();
   }, [id, token]);
 
   async function handleToggleBookmark() {
@@ -60,17 +54,15 @@ export function ArticlePage() {
         await addBookmark(token, article.id);
       }
       setArticle({ ...article, isBookmarked: !article.isBookmarked });
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Не вдалося оновити закладку'
-      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не вдалося оновити закладку');
     } finally {
       setToggling(false);
     }
   }
 
   if (loading) {
-    return <div className={styles.stateBox}>Завантажуємо матеріал...</div>;
+    return <div className={styles.stateBox}>Завантаження новини...</div>;
   }
 
   if (error || !article) {
@@ -78,16 +70,19 @@ export function ArticlePage() {
       <div className={styles.stateBox}>
         <p>{error || 'Новину не знайдено'}</p>
         <Link to="/" className={styles.backLink}>
-          ← Повернутися на головну
+          ← Назад на головну
         </Link>
       </div>
     );
   }
 
-  const formattedDate = new Intl.DateTimeFormat('uk-UA', {
-    dateStyle: 'long',
-    timeStyle: 'short',
-  }).format(new Date(article.publishedAt));
+  const formattedDate = new Date(article.publishedAt).toLocaleDateString('uk-UA', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 
   return (
     <article className={styles.articleCard}>
@@ -110,9 +105,9 @@ export function ArticlePage() {
         <span>
           Джерело: <strong>{article.sourceName}</strong>
         </span>
-        <span aria-hidden="true">·</span>
-        <time dateTime={article.publishedAt}>{formattedDate}</time>
-        <span aria-hidden="true">·</span>
+        <span>·</span>
+        <span>{formattedDate}</span>
+        <span>·</span>
         <span>{article.readMinutes} хв читання</span>
       </div>
 
@@ -127,7 +122,7 @@ export function ArticlePage() {
       <div className={styles.footerActions}>
         <button
           type="button"
-          onClick={() => void handleToggleBookmark()}
+          onClick={handleToggleBookmark}
           disabled={toggling}
           className={
             article.isBookmarked
@@ -144,7 +139,7 @@ export function ArticlePage() {
           rel="noopener noreferrer"
           className={styles.sourceBtn}
         >
-          Перейти на джерело ↗
+          Читати в джерелі ↗
         </a>
       </div>
     </article>

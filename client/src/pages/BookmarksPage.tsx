@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchBookmarks, removeBookmark } from '../api/newsApi';
-import { NewsCard } from '../components/NewsCard';
-import { useAuth } from '../context/AuthContext';
+import { NewsFeedList } from '../components/NewsFeedList';
+import { useAuth } from '../context/useAuth';
 import type { ArticleSummary } from '../types/news';
 import styles from './PersonalFeedPage.module.css';
 
@@ -16,28 +16,22 @@ export function BookmarksPage() {
   useEffect(() => {
     if (!user || !token) return;
 
-    let active = true;
-    setLoading(true);
-    setError(null);
+    async function loadBookmarks() {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await fetchBookmarks(token as string);
+        setBookmarks(data);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'Не вдалося завантажити закладки'
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
 
-    fetchBookmarks(token)
-      .then((data) => {
-        if (active) setBookmarks(data);
-      })
-      .catch((err: unknown) => {
-        if (active) {
-          setError(
-            err instanceof Error ? err.message : 'Не вдалося завантажити закладки'
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+    loadBookmarks();
   }, [user, token]);
 
   async function handleRemoveBookmark(articleId: number) {
@@ -46,10 +40,8 @@ export function BookmarksPage() {
     try {
       await removeBookmark(token, articleId);
       setBookmarks((prev) => prev.filter((item) => item.id !== articleId));
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Не вдалося видалити закладку'
-      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не вдалося видалити закладку');
     } finally {
       setTogglingId(null);
     }
@@ -63,7 +55,7 @@ export function BookmarksPage() {
     return (
       <section className={styles.guestCard}>
         <h1>Збережені новини</h1>
-        <p>Увійдіть у профіль, щоб переглядати та керувати своїми закладками.</p>
+        <p>Увійдіть у профіль, щоб бачити свої збережені новини.</p>
         <div className={styles.guestActions}>
           <Link to="/login" className={styles.primaryBtn}>
             Увійти
@@ -80,9 +72,7 @@ export function BookmarksPage() {
     <div className={styles.page}>
       <section className={styles.topicsPanel}>
         <h1 className={styles.title}>Збережені новини</h1>
-        <p className={styles.subtitle}>
-          Матеріали, які ви відклали для читання пізніше.
-        </p>
+        <p className={styles.subtitle}>Статті, які ви додали у закладки.</p>
       </section>
 
       {error && (
@@ -92,26 +82,21 @@ export function BookmarksPage() {
       )}
 
       {loading ? (
-        <div className={styles.stateBox}>Завантажуємо закладки...</div>
+        <div className={styles.stateBox}>Завантаження закладок...</div>
       ) : bookmarks.length === 0 ? (
         <div className={styles.stateBox}>
-          У вас поки немає збережених новин. Додайте цікаві статті зі{' '}
-          <Link to="/" style={{ color: 'var(--color-primary)', fontWeight: 700 }}>
-            стрічки новин
+          Закладок поки немає. Можна додати новини зі{' '}
+          <Link to="/" style={{ color: 'var(--color-link)', fontWeight: 700 }}>
+            головної сторінки
           </Link>
           .
         </div>
       ) : (
-        <section className={styles.grid} aria-label="Список закладок">
-          {bookmarks.map((article) => (
-            <NewsCard
-              key={article.id}
-              article={article}
-              onToggleBookmark={(id) => void handleRemoveBookmark(id)}
-              isToggling={togglingId === article.id}
-            />
-          ))}
-        </section>
+        <NewsFeedList
+          articles={bookmarks}
+          onToggleBookmark={(id) => handleRemoveBookmark(id)}
+          togglingId={togglingId}
+        />
       )}
     </div>
   );

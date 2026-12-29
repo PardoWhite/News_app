@@ -1,7 +1,10 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+  max-width: 820px;
+  width: 100%;
+  margin: 0 auto;
 }
 
 .topicsPanel {
@@ -25,7 +28,8 @@
 
 .title {
   margin: 0;
-  font-size: 1.55rem;
+  font-size: 1.5rem;
+  color: var(--color-text);
 }
 
 .subtitle {
@@ -41,6 +45,7 @@
   border-radius: 10px;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.14s ease;
 }
 
 .saveBtn:hover:not(:disabled) {
@@ -48,7 +53,7 @@
 }
 
 .saveBtn:disabled {
-  opacity: 0.7;
+  opacity: 0.65;
   cursor: not-allowed;
 }
 
@@ -62,30 +67,32 @@
   padding: 8px 14px;
   border-radius: 999px;
   border: 1px solid var(--color-border);
-  background-color: #f8f7ff;
-  color: var(--color-text);
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-body);
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.topicChip:hover {
+  background-color: var(--color-surface-hover);
+  border-color: #434956;
 }
 
 .topicChipActive {
-  color: #ffffff;
+  color: #111214;
+  font-weight: 700;
 }
 
 .successMsg {
   margin: 0;
-  color: #065f46;
+  color: var(--color-emerald);
   background-color: var(--color-emerald-soft);
+  border: 1px solid var(--color-emerald-border);
   padding: 8px 12px;
   border-radius: 8px;
   font-weight: 600;
   align-self: flex-start;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 18px;
 }
 
 .guestCard {
@@ -123,12 +130,21 @@
   font-weight: 700;
 }
 
+.primaryBtn:hover {
+  background-color: var(--color-primary-hover);
+}
+
 .secondaryBtn {
-  background-color: var(--color-coral);
-  color: #ffffff;
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
   padding: 10px 20px;
   border-radius: 10px;
   font-weight: 700;
+}
+
+.secondaryBtn:hover {
+  background-color: var(--color-surface-hover);
 }
 
 .stateBox {
@@ -141,9 +157,9 @@
 }
 
 .errorBox {
-  background-color: #ffe4e6;
-  border: 1px solid #fda4af;
-  color: #881337;
+  background-color: rgba(201, 59, 50, 0.14);
+  border: 1px solid rgba(201, 59, 50, 0.4);
+  color: #f6a09a;
   padding: 12px 16px;
   border-radius: 10px;
   font-weight: 600;

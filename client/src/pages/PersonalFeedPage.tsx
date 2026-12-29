@@ -6,8 +6,8 @@ import {
   fetchPersonalFeed,
   removeBookmark,
 } from '../api/newsApi';
-import { NewsCard } from '../components/NewsCard';
-import { useAuth } from '../context/AuthContext';
+import { NewsFeedList } from '../components/NewsFeedList';
+import { useAuth } from '../context/useAuth';
 import type { ArticleSummary, Category } from '../types/news';
 import styles from './PersonalFeedPage.module.css';
 
@@ -28,48 +28,32 @@ export function PersonalFeedPage() {
   }, [topicIds]);
 
   useEffect(() => {
-    let active = true;
     fetchCategories()
-      .then((data) => {
-        if (active) setCategories(data);
-      })
-      .catch(() => {
-        // Ігноруємо, якщо категорії не завантажились
-      });
-    return () => {
-      active = false;
-    };
+      .then((data) => setCategories(data))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
     if (!token || !user) return;
 
-    let active = true;
-    setLoading(true);
-    setError(null);
+    async function loadFeed() {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await fetchPersonalFeed(token as string);
+        setArticles(data.items);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Помилка завантаження персональної стрічки'
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
 
-    fetchPersonalFeed(token)
-      .then((data) => {
-        if (active) {
-          setArticles(data.items);
-        }
-      })
-      .catch((err: unknown) => {
-        if (active) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : 'Помилка завантаження персональної стрічки'
-          );
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    return () => {
-      active = false;
-    };
+    loadFeed();
   }, [token, user, topicIds]);
 
   function toggleCategoryId(categoryId: number) {
@@ -87,8 +71,8 @@ export function PersonalFeedPage() {
     setStatusMsg(null);
     try {
       await saveTopics(selectedIds);
-      setStatusMsg('Підписки на теми оновлено!');
-    } catch (err: unknown) {
+      setStatusMsg('Теми збережено');
+    } catch (err) {
       setError(err instanceof Error ? err.message : 'Не вдалося зберегти теми');
     } finally {
       setSavingTopics(false);
@@ -109,7 +93,7 @@ export function PersonalFeedPage() {
           item.id === articleId ? { ...item, isBookmarked: !currentStatus } : item
         )
       );
-    } catch (err: unknown) {
+    } catch (err) {
       setError(err instanceof Error ? err.message : 'Помилка оновлення закладки');
     } finally {
       setTogglingId(null);
@@ -117,7 +101,7 @@ export function PersonalFeedPage() {
   }
 
   if (authLoading) {
-    return <div className={styles.stateBox}>Перевіряємо профіль...</div>;
+    return <div className={styles.stateBox}>Завантаження профілю...</div>;
   }
 
   if (!user || !token) {
@@ -125,15 +109,15 @@ export function PersonalFeedPage() {
       <section className={styles.guestCard}>
         <h1>Персональна стрічка</h1>
         <p>
-          Увійдіть у свій акаунт, щоб обрати улюблені теми новин (наприклад,
-          Технології чи Кібербезпека) і бачити власну добірку.
+          Увійдіть в акаунт, щоб обрати улюблені теми новин і бачити тут тільки
+          те, що вам цікаво.
         </p>
         <div className={styles.guestActions}>
           <Link to="/login" className={styles.primaryBtn}>
             Увійти
           </Link>
           <Link to="/register" className={styles.secondaryBtn}>
-            Створити акаунт
+            Реєстрація
           </Link>
         </div>
       </section>
@@ -147,7 +131,7 @@ export function PersonalFeedPage() {
           <div>
             <h1 className={styles.title}>Моя персональна стрічка</h1>
             <p className={styles.subtitle}>
-              Позначте цікаві теми, щоб формувати власну добірку новин.
+              Оберіть теми, які хочете бачити у своїй стрічці.
             </p>
           </div>
           <button
@@ -176,10 +160,9 @@ export function PersonalFeedPage() {
                     ? { backgroundColor: cat.color, borderColor: cat.color }
                     : undefined
                 }
-                aria-pressed={active}
               >
-                <span>{active ? '✓ ' : '+ '}</span>
-                <span>{cat.name}</span>
+                {active ? '✓ ' : '+ '}
+                {cat.name}
               </button>
             );
           })}
@@ -195,23 +178,17 @@ export function PersonalFeedPage() {
       )}
 
       {loading ? (
-        <div className={styles.stateBox}>Формуємо вашу стрічку...</div>
+        <div className={styles.stateBox}>Завантаження стрічки...</div>
       ) : articles.length === 0 ? (
         <div className={styles.stateBox}>
-          Оберіть хоча б одну тему вище та натисніть «Зберегти теми», щоб
-          побачити новини.
+          Виберіть хоча б одну тему вище та натисніть «Зберегти теми».
         </div>
       ) : (
-        <section className={styles.grid} aria-label="Новини персональної стрічки">
-          {articles.map((article) => (
-            <NewsCard
-              key={article.id}
-              article={article}
-              onToggleBookmark={handleToggleBookmark}
-              isToggling={togglingId === article.id}
-            />
-          ))}
-        </section>
+        <NewsFeedList
+          articles={articles}
+          onToggleBookmark={handleToggleBookmark}
+          togglingId={togglingId}
+        />
       )}
     </div>
   );

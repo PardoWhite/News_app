@@ -7,8 +7,8 @@ import {
   removeBookmark,
 } from '../api/newsApi';
 import { CategoryFilter } from '../components/CategoryFilter';
-import { NewsCard } from '../components/NewsCard';
-import { useAuth } from '../context/AuthContext';
+import { NewsFeedList } from '../components/NewsFeedList';
+import { useAuth } from '../context/useAuth';
 import type { ArticleSummary, Category } from '../types/news';
 import styles from './HomePage.module.css';
 
@@ -27,51 +27,31 @@ export function HomePage() {
   const [togglingId, setTogglingId] = useState<number | null>(null);
 
   useEffect(() => {
-    let active = true;
     fetchCategories()
-      .then((data) => {
-        if (active) setCategories(data);
-      })
-      .catch(() => {
-        // Категорії не критичні, якщо список новин завантажиться окремо
-      });
-    return () => {
-      active = false;
-    };
+      .then((data) => setCategories(data))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
+    async function loadNews() {
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await fetchArticles({
+          category: selectedCategory,
+          search: appliedSearch,
+          sort,
+          token,
+        });
+        setArticles(data.items);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Помилка завантаження новин');
+      } finally {
+        setLoading(false);
+      }
+    }
 
-    fetchArticles({
-      category: selectedCategory,
-      search: appliedSearch,
-      sort,
-      token,
-    })
-      .then((data) => {
-        if (active) {
-          setArticles(data.items);
-        }
-      })
-      .catch((err: unknown) => {
-        if (active) {
-          setError(
-            err instanceof Error ? err.message : 'Помилка завантаження новин'
-          );
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setLoading(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
+    loadNews();
   }, [selectedCategory, appliedSearch, sort, token]);
 
   function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -104,10 +84,8 @@ export function HomePage() {
           item.id === articleId ? { ...item, isBookmarked: !currentStatus } : item
         )
       );
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Не вдалося оновити закладку'
-      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Не вдалося оновити закладку');
     } finally {
       setTogglingId(null);
     }
@@ -119,8 +97,8 @@ export function HomePage() {
         <div className={styles.heroText}>
           <h1 className={styles.title}>Актуальні новини в одній стрічці</h1>
           <p className={styles.subtitle}>
-            Обирайте теми, шукайте матеріали за ключовими словами та формуйте
-            власну персональну стрічку.
+            Фільтруйте новини за темами, шукайте потрібні статті та збирайте
+            власну стрічку.
           </p>
         </div>
 
@@ -142,7 +120,7 @@ export function HomePage() {
         </form>
       </section>
 
-      <section className={styles.controls} aria-label="Фільтри стрічки">
+      <section className={styles.controls}>
         <CategoryFilter
           categories={categories}
           selectedSlug={selectedCategory}
@@ -180,29 +158,20 @@ export function HomePage() {
       )}
 
       {loading ? (
-        <div className={styles.stateBox}>Завантажуємо новини...</div>
+        <div className={styles.stateBox}>Завантаження новин...</div>
       ) : articles.length === 0 ? (
         <div className={styles.stateBox}>
           <p>За вашим запитом новин не знайдено.</p>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className={styles.resetBtn}
-          >
+          <button type="button" onClick={handleResetFilters} className={styles.resetBtn}>
             Скинути фільтри
           </button>
         </div>
       ) : (
-        <section className={styles.grid} aria-label="Список новин">
-          {articles.map((article) => (
-            <NewsCard
-              key={article.id}
-              article={article}
-              onToggleBookmark={handleToggleBookmark}
-              isToggling={togglingId === article.id}
-            />
-          ))}
-        </section>
+        <NewsFeedList
+          articles={articles}
+          onToggleBookmark={handleToggleBookmark}
+          togglingId={togglingId}
+        />
       )}
     </div>
   );
